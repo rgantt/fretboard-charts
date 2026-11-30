@@ -1,0 +1,1 @@
+after_landing = "nothing is deployed: the landed commit is pushed to origin's main; the CLI and MCP server are installed by hand with pip install -e ."

@@ -39,7 +39,7 @@ setup(
     install_requires=[
         'matplotlib>=3.5.0',
         'click>=8.0.0',
-        'mcp>=1.12.0',
+        'mcp>=1.12.0,<2',
     ],
     
     # Python version requirement
