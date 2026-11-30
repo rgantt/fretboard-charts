@@ -1,0 +1,11 @@
+# Declares fretboard-charts's suite to testenv. The suite is Python; its packages come from pip.
+image = "docker.io/library/python:3.12-slim"
+workdir = "/work"
+timeout = 600
+# ci_entry is the gate: a landing round runs it in `image` and lands only when it passes.
+ci_entry = "bash ci.sh"
+default = ["unit"]
+
+[tier.unit]
+argv = ["bash", "ci.sh"]
+timeout = 600
