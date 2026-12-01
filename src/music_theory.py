@@ -121,6 +121,10 @@ class ChordQuality(Enum):
     MAJOR_NINTH = "maj9"
 
 
+# Qualities whose intervals and name already include the 7th and 9th
+NINTH_QUALITIES = (ChordQuality.NINTH, ChordQuality.MINOR_NINTH, ChordQuality.MAJOR_NINTH)
+
+
 @dataclass
 class Chord:
     """
@@ -149,6 +153,12 @@ class Chord:
             self.alterations = {}
         if self.added_tones is None:
             self.added_tones = []
+    
+    def _unimplied_extensions(self) -> List[int]:
+        """Extensions the quality does not already account for"""
+        if self.quality in NINTH_QUALITIES:
+            return [ext for ext in self.extensions if ext not in (7, 9)]
+        return self.extensions
     
     def get_intervals(self) -> List[int]:
         """
@@ -179,7 +189,7 @@ class Chord:
         intervals = base_intervals[self.quality].copy()
         
         # Add extensions
-        for ext in self.extensions:
+        for ext in self._unimplied_extensions():
             if ext == 7:
                 intervals.append(10 if self.quality != ChordQuality.MAJOR_SEVENTH else 11)
             elif ext == 9:
@@ -253,7 +263,7 @@ class Chord:
             result += self.quality.value
         
         # Add extensions
-        for ext in sorted(self.extensions):
+        for ext in sorted(self._unimplied_extensions()):
             result += str(ext)
         
         # Add alterations

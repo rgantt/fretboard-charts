@@ -73,6 +73,13 @@ class TestChordParser:
         assert 7 in c9.extensions  # 9th implies 7th
         assert 9 in c9.extensions
         
+        # The ninth quality already carries them: not repeated in name or notes
+        assert str(c9) == "C9"
+        assert c9.get_intervals() == [0, 4, 7, 10, 14]
+        cmaj9 = self.parser.parse("Cmaj9")
+        assert str(cmaj9) == "Cmaj9"
+        assert cmaj9.get_intervals() == [0, 4, 7, 11, 14]
+        
         dm11 = self.parser.parse("Dm11")
         assert 7 in dm11.extensions
         assert 11 in dm11.extensions
@@ -102,6 +109,9 @@ class TestChordParser:
         # Test parenthetical notation
         cadd9_paren = self.parser.parse("C(add9)")
         assert 9 in cadd9_paren.added_tones
+        
+        # Every added tone is kept, not only the last
+        assert self.parser.parse("Cadd9add11").added_tones == [9, 11]
     
     def test_suspended_chords(self):
         """Test parsing suspended chords"""
