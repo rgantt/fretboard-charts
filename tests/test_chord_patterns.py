@@ -91,12 +91,18 @@ class TestChordPatternDatabase:
             assert pattern.quality == ChordQuality.MINOR
     
     def test_find_matching_patterns_no_match(self):
-        """Test finding patterns when no match exists"""
+        """Test finding patterns when no open pattern matches the root"""
         f_sharp = Note.from_name("F#")
-        matching = self.db.find_matching_patterns(f_sharp, ChordQuality.MAJOR)
         
-        # Should return empty list (no open F# major pattern)
-        assert len(matching) == 0
+        # No open F# major shape exists, so only transposed barre shapes match
+        barre_only = self.db.find_matching_patterns(f_sharp, ChordQuality.MAJOR)
+        assert barre_only
+        for pattern in barre_only:
+            assert pattern.pattern_type in (PatternType.BARRE_E, PatternType.BARRE_A)
+            assert pattern.name.endswith("_transposed_to_F#")
+        
+        # Diminished has only open shapes, none rooted on F#: nothing matches
+        assert self.db.find_matching_patterns(f_sharp, ChordQuality.DIMINISHED) == []
     
     def test_pattern_to_fingering_c_major(self):
         """Test converting C major pattern to fingering"""
