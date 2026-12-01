@@ -89,6 +89,38 @@ class TestChordParser:
         assert 7 in g13.extensions
         assert 13 in g13.extensions
     
+    def test_extended_chord_names(self):
+        """The top extension takes the place of the seventh quality's 7"""
+        expected = {
+            "G13": "G13",
+            "Dm11": "Dmin11",
+            "Cmaj13": "Cmaj13",
+            "G11": "G11",
+            "C-9": "Cmin9",
+            "Cdim9": "Cdim9",
+            "Cø11": "Cm11b5",
+            "CmM713": "CmM13",
+            "G13b9": "G13b9",
+            "G13/B": "G13/B",
+            "C": "C",
+            "G7": "G7",
+            "Cmaj7": "Cmaj7",
+            "Dm7": "Dmin7",
+            "F#m7b5": "F#m7b5",
+            "C7#11": "C7#11",
+            "C9": "C9",
+            "Cmaj9": "Cmaj9",
+            "Cadd9": "Cadd9",
+        }
+        names = {symbol: str(self.parser.parse(symbol)) for symbol in expected}
+        assert names == expected
+        
+        # Naming does not change the notes
+        g13 = self.parser.parse("G13").get_notes()
+        assert [str(n) for n in g13] == ["G", "B", "D", "E", "F"]
+        dm11 = self.parser.parse("Dm11").get_notes()
+        assert [str(n) for n in dm11] == ["D", "F", "G", "A", "C"]
+    
     def test_altered_chords(self):
         """Test parsing chords with alterations"""
         c7sharp5 = self.parser.parse("C7#5")

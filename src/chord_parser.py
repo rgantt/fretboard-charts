@@ -14,7 +14,7 @@ import re
 from typing import Optional, List, Dict, Tuple
 from dataclasses import dataclass
 
-from .music_theory import Note, Chord, ChordQuality, NINTH_QUALITIES
+from .music_theory import Note, Chord, ChordQuality, NINTH_QUALITIES, SEVENTH_QUALITIES
 
 
 @dataclass
@@ -305,9 +305,7 @@ class ChordParser:
         if quality_str in self.QUALITY_MAPPINGS:
             mapped_quality = self.QUALITY_MAPPINGS[quality_str]
             # If it's already a seventh chord quality, use it
-            if mapped_quality in [ChordQuality.DOMINANT_SEVENTH, ChordQuality.MAJOR_SEVENTH, 
-                                 ChordQuality.MINOR_SEVENTH, ChordQuality.DIMINISHED_SEVENTH,
-                                 ChordQuality.HALF_DIMINISHED, ChordQuality.MINOR_MAJOR_SEVENTH]:
+            if mapped_quality in SEVENTH_QUALITIES:
                 return mapped_quality
         
         # Handle cases where extension implies seventh chord quality

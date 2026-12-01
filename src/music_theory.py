@@ -124,6 +124,12 @@ class ChordQuality(Enum):
 # Qualities whose intervals and name already include the 7th and 9th
 NINTH_QUALITIES = (ChordQuality.NINTH, ChordQuality.MINOR_NINTH, ChordQuality.MAJOR_NINTH)
 
+# Seventh chord qualities; each name has one "7", which a higher extension replaces
+SEVENTH_QUALITIES = (
+    ChordQuality.DOMINANT_SEVENTH, ChordQuality.MINOR_SEVENTH, ChordQuality.MAJOR_SEVENTH,
+    ChordQuality.DIMINISHED_SEVENTH, ChordQuality.HALF_DIMINISHED, ChordQuality.MINOR_MAJOR_SEVENTH,
+)
+
 
 @dataclass
 class Chord:
@@ -159,6 +165,17 @@ class Chord:
         if self.quality in NINTH_QUALITIES:
             return [ext for ext in self.extensions if ext not in (7, 9)]
         return self.extensions
+    
+    def _quality_name_and_extensions(self) -> Tuple[str, List[int]]:
+        """The quality's part of the name, and the extensions still to be written after it"""
+        name = "" if self.quality == ChordQuality.MAJOR else self.quality.value
+        extensions = self._unimplied_extensions()
+        if self.quality in SEVENTH_QUALITIES:
+            top = max((ext for ext in extensions if ext in (9, 11, 13)), default=None)
+            if top is not None:
+                name = name.replace("7", str(top))
+                extensions = [ext for ext in extensions if ext not in (7, top)]
+        return name, extensions
     
     def get_intervals(self) -> List[int]:
         """
@@ -256,14 +273,11 @@ class Chord:
     
     def __str__(self) -> str:
         """String representation of the chord"""
-        result = str(self.root)
-        
-        # Add quality
-        if self.quality != ChordQuality.MAJOR:
-            result += self.quality.value
+        quality_name, extensions = self._quality_name_and_extensions()
+        result = str(self.root) + quality_name
         
         # Add extensions
-        for ext in sorted(self._unimplied_extensions()):
+        for ext in sorted(extensions):
             result += str(ext)
         
         # Add alterations
