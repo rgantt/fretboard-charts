@@ -93,6 +93,9 @@ class TestChordParser:
         c7sharp5 = self.parser.parse("C7#5")
         assert c7sharp5.alterations[5] == "#"
         
+        # Every alteration is kept, not only the last
+        assert self.parser.parse("C7b9#11").alterations == {9: "b", 11: "#"}
+        
         dm7b5 = self.parser.parse("Dm7b5")
         assert dm7b5.quality == ChordQuality.HALF_DIMINISHED
         

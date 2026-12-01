@@ -147,7 +147,7 @@ class ChordParser:
         extension_pattern = r'(\d+)?'
         
         # Alteration pattern (#5, b9, #11, etc.)
-        alteration_pattern = r'([#b]\d+)*'
+        alteration_pattern = r'((?:[#b]\d+)*)'
         
         # Added tone pattern (add9, add11, etc.)
         add_pattern = r'((?:add\d+|\(add\d+\))*)'
