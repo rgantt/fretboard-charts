@@ -383,9 +383,20 @@ class TestFingeringValidator:
         
         result = self.validator.validate_fingering(slash_fingering)
         
-        # Should validate well since bass note matches specified bass
+        # The same shape heard as C/G has the wrong note in the bass
+        slash_fingering.chord = Chord(
+            root=Note.from_name("C"),
+            quality=ChordQuality.MAJOR,
+            bass=Note.from_name("G")
+        )
+        wrong_bass = self.validator.validate_fingering(slash_fingering)
+        wrong_bass_warning = "Bass note doesn't match chord root or specified bass"
+        
+        # Should validate better when the bass note matches the specified bass
         assert result['is_valid'] == True
-        assert result['score'] > 0.7
+        assert wrong_bass_warning not in result['warnings']
+        assert wrong_bass_warning in wrong_bass['warnings']
+        assert result['score'] > wrong_bass['score']
 
 
 class TestFingeringIntegration:
