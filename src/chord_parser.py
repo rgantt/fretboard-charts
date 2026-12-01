@@ -14,7 +14,7 @@ import re
 from typing import Optional, List, Dict, Tuple
 from dataclasses import dataclass
 
-from .music_theory import Note, Chord, ChordQuality
+from .music_theory import Note, Chord, ChordQuality, NINTH_QUALITIES
 
 
 @dataclass
@@ -118,7 +118,6 @@ class ChordParser:
         
         # Ninth chords  
         '9': ChordQuality.NINTH,
-        'add9': ChordQuality.NINTH,
         'm9': ChordQuality.MINOR_NINTH,
         'min9': ChordQuality.MINOR_NINTH,
         'M9': ChordQuality.MAJOR_NINTH,
@@ -148,10 +147,10 @@ class ChordParser:
         extension_pattern = r'(\d+)?'
         
         # Alteration pattern (#5, b9, #11, etc.)
-        alteration_pattern = r'([#b]\d+)*'
+        alteration_pattern = r'((?:[#b]\d+)*)'
         
         # Added tone pattern (add9, add11, etc.)
-        add_pattern = r'(add\d+|\(add\d+\))*'
+        add_pattern = r'((?:add\d+|\(add\d+\))*)'
         
         # Alternative patterns
         alt_pattern = r'(alt)?'
@@ -240,6 +239,10 @@ class ChordParser:
                 extensions.append(ext_num)
             elif ext_num == 7:
                 extensions.append(7)
+        
+        # "9", "m9", "maj9" match as whole qualities, leaving no extension digits
+        if self.QUALITY_MAPPINGS.get(quality) in NINTH_QUALITIES:
+            extensions = [7, 9]
         
         return ParsedChordComponents(
             root=root,

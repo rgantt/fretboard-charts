@@ -9,7 +9,7 @@ guitar chord fingerings from chord symbols using a hybrid approach:
 """
 
 from typing import List, Dict, Set, Tuple, Optional
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 import itertools
 
@@ -130,7 +130,12 @@ class FingeringGenerator:
         # Step 4: Validate and filter
         valid_fingerings = []
         
+        added_notes = [chord.root.transpose(i) for i in self._added_intervals(chord)]
+        
         for fingering in candidates:
+            # A region search drops tones it cannot reach; added tones must sound
+            if not fingering.contains_notes(added_notes):
+                continue
             validation = self.validator.validate_fingering(fingering)
             # Use both the validator's assessment AND the fingering's own method
             if validation['is_playable'] and validation['score'] > 0.3 and fingering.is_playable():
@@ -182,9 +187,19 @@ class FingeringGenerator:
             if 5 in intervals:  # sus4
                 interval_info[5] = ("4th", 1)
         
+        added = self._added_intervals(chord)
+        
         # Build requirements list
         for i, (interval, note) in enumerate(zip(intervals, chord_notes)):
-            if interval in interval_info:
+            if interval in added:
+                # The symbol asks for this tone by name
+                requirements.append(ChordToneRequirement(
+                    note=note,
+                    priority=1,
+                    interval=interval,
+                    name=f"add_{interval}"
+                ))
+            elif interval in interval_info:
                 name, priority = interval_info[interval]
                 requirements.append(ChordToneRequirement(
                     note=note,
@@ -216,6 +231,11 @@ class FingeringGenerator:
         requirements.sort(key=lambda req: req.priority)
         
         return requirements
+    
+    def _added_intervals(self, chord: Chord) -> Set[int]:
+        """Intervals the chord has only because of its added tones"""
+        without_added = replace(chord, added_tones=[])
+        return set(chord.get_intervals()) - set(without_added.get_intervals())
     
     def _generate_from_patterns(self, chord: Chord, config: GenerationConfig) -> List[Fingering]:
         """

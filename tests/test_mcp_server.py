@@ -6,6 +6,7 @@ import pytest
 import asyncio
 import json
 import base64
+import re
 from typing import Any, Dict, List
 
 # Import test utilities
@@ -23,6 +24,15 @@ from mcp_server import (
 
 # Import MCP types for testing
 from mcp.types import TextContent, ImageContent
+
+
+def detail_json(result):
+    """The data from a handler's reply: a summary item, then a fenced JSON block."""
+    assert len(result) == 2
+    assert all(isinstance(item, TextContent) for item in result)
+    block = re.fullmatch(r"\nDetailed JSON data:\n```json\n(.*)\n```", result[1].text, re.DOTALL)
+    assert block, result[1].text
+    return json.loads(block.group(1))
 
 
 class TestMCPToolList:
@@ -67,15 +77,10 @@ class TestGenerateFingeringsHandler:
         args = {"chord_symbol": "C"}
         result = await handle_generate_fingerings(args)
         
-        # Should return a list with one TextContent item
-        assert len(result) == 1
-        assert isinstance(result[0], TextContent)
-        
-        # Parse the JSON response
-        response_data = json.loads(result[0].text)
-        assert 'chord' in response_data
+        response_data = detail_json(result)
+        assert 'chord_symbol' in response_data
         assert 'fingerings' in response_data
-        assert response_data['chord'] == 'C'
+        assert response_data['chord_symbol'] == 'C'
         assert len(response_data['fingerings']) > 0
         
         # Check fingering structure
@@ -93,7 +98,7 @@ class TestGenerateFingeringsHandler:
         }
         result = await handle_generate_fingerings(args)
         
-        response_data = json.loads(result[0].text)
+        response_data = detail_json(result)
         assert len(response_data['fingerings']) <= 3
     
     @pytest.mark.asyncio
@@ -105,7 +110,7 @@ class TestGenerateFingeringsHandler:
         }
         result = await handle_generate_fingerings(args)
         
-        response_data = json.loads(result[0].text)
+        response_data = detail_json(result)
         
         # All returned fingerings should have difficulty <= 0.5
         for fingering in response_data['fingerings']:
@@ -179,15 +184,10 @@ class TestAnalyzeProgressionHandler:
         
         result = await handle_analyze_progression(args)
         
-        # Should return text content
-        assert len(result) == 1
-        assert isinstance(result[0], TextContent)
-        
-        # Parse JSON response
-        response_data = json.loads(result[0].text)
+        response_data = detail_json(result)
         
         # Check response structure
-        assert 'summary' in response_data
+        assert 'Chord Progression Analysis: C - Am - F - G' in result[0].text
         assert 'progression' in response_data
         assert 'analysis_type' in response_data
         assert 'chords' in response_data
@@ -215,7 +215,7 @@ class TestAnalyzeProgressionHandler:
         }
         
         result = await handle_analyze_progression(args)
-        response_data = json.loads(result[0].text)
+        response_data = detail_json(result)
         
         # Should have fingerings but not theory
         for chord_data in response_data['chords']:
@@ -232,7 +232,7 @@ class TestAnalyzeProgressionHandler:
         }
         
         result = await handle_analyze_progression(args)
-        response_data = json.loads(result[0].text)
+        response_data = detail_json(result)
         
         # Should have theory but not fingerings
         for chord_data in response_data['chords']:
@@ -249,17 +249,12 @@ class TestGetChordInfoHandler:
         args = {"chord_symbol": "Cmaj7"}
         result = await handle_get_chord_info(args)
         
-        # Should return text content
-        assert len(result) == 1
-        assert isinstance(result[0], TextContent)
-        
-        # Parse JSON response
-        response_data = json.loads(result[0].text)
+        response_data = detail_json(result)
         
         # Check response structure
         assert 'chord_symbol' in response_data
         assert 'theory' in response_data
-        assert 'alternatives' in response_data
+        assert 'fingerings' in response_data
         
         assert response_data['chord_symbol'] == 'Cmaj7'
         
@@ -279,10 +274,11 @@ class TestGetChordInfoHandler:
         }
         
         result = await handle_get_chord_info(args)
-        response_data = json.loads(result[0].text)
+        response_data = detail_json(result)
         
-        # Should not have alternatives
-        assert 'alternatives' not in response_data or len(response_data['alternatives']) == 0
+        # Should not have alternative fingerings
+        assert 'theory' in response_data
+        assert 'fingerings' not in response_data
     
     @pytest.mark.asyncio
     async def test_get_chord_info_slash_chord(self):
@@ -290,12 +286,11 @@ class TestGetChordInfoHandler:
         args = {"chord_symbol": "C/E"}
         result = await handle_get_chord_info(args)
         
-        response_data = json.loads(result[0].text)
+        response_data = detail_json(result)
         
         # Should handle bass note correctly
         theory = response_data['theory']
-        assert 'bass' in theory
-        assert theory['bass'] == 'E'
+        assert theory['bass_note'] == 'E'
 
 
 class TestBatchDiagramGeneration:
@@ -363,11 +358,11 @@ class TestMCPIntegration:
         
         # Create a test fingering
         positions = [
-            FretPosition(string=5, fret=3, note=Note("C")),
-            FretPosition(string=4, fret=2, note=Note("E")),
-            FretPosition(string=3, fret=0, note=Note("G")),
-            FretPosition(string=2, fret=1, note=Note("C")),
-            FretPosition(string=1, fret=0, note=Note("E"))
+            FretPosition(string=5, fret=3, note=Note.from_name("C")),
+            FretPosition(string=4, fret=2, note=Note.from_name("E")),
+            FretPosition(string=3, fret=0, note=Note.from_name("G")),
+            FretPosition(string=2, fret=1, note=Note.from_name("C")),
+            FretPosition(string=1, fret=0, note=Note.from_name("E"))
         ]
         
         fingering = Fingering(positions=positions)
@@ -393,14 +388,14 @@ class TestMCPIntegration:
         # Step 1: Generate fingerings
         fingerings_args = {"chord_symbol": "G"}
         fingerings_result = await handle_generate_fingerings(fingerings_args)
-        fingerings_data = json.loads(fingerings_result[0].text)
+        fingerings_data = detail_json(fingerings_result)
         
         assert len(fingerings_data['fingerings']) > 0
         
         # Step 2: Get chord info
         info_args = {"chord_symbol": "G"}
         info_result = await handle_get_chord_info(info_args)
-        info_data = json.loads(info_result[0].text)
+        info_data = detail_json(info_result)
         
         assert info_data['chord_symbol'] == 'G'
         assert 'theory' in info_data

@@ -8,6 +8,7 @@ extensions, alterations, and edge cases.
 import pytest
 from src.chord_parser import ChordParser, ChordParseError, parse_chord, quick_parse
 from src.music_theory import Note, ChordQuality
+from src.fingering_generator import generate_chord_fingerings
 
 
 class TestChordParser:
@@ -73,6 +74,13 @@ class TestChordParser:
         assert 7 in c9.extensions  # 9th implies 7th
         assert 9 in c9.extensions
         
+        # The ninth quality already carries them: not repeated in name or notes
+        assert str(c9) == "C9"
+        assert c9.get_intervals() == [0, 4, 7, 10, 14]
+        cmaj9 = self.parser.parse("Cmaj9")
+        assert str(cmaj9) == "Cmaj9"
+        assert cmaj9.get_intervals() == [0, 4, 7, 11, 14]
+        
         dm11 = self.parser.parse("Dm11")
         assert 7 in dm11.extensions
         assert 11 in dm11.extensions
@@ -85,6 +93,9 @@ class TestChordParser:
         """Test parsing chords with alterations"""
         c7sharp5 = self.parser.parse("C7#5")
         assert c7sharp5.alterations[5] == "#"
+        
+        # Every alteration is kept, not only the last
+        assert self.parser.parse("C7b9#11").alterations == {9: "b", 11: "#"}
         
         dm7b5 = self.parser.parse("Dm7b5")
         assert dm7b5.quality == ChordQuality.HALF_DIMINISHED
@@ -99,9 +110,21 @@ class TestChordParser:
         assert 9 in cadd9.added_tones
         assert cadd9.quality == ChordQuality.MAJOR
         
+        # Every fingering offered sounds the added D, and no b7
+        for symbol in ("Cadd9", "C(add9)", "Cadd9/E"):
+            fingerings = generate_chord_fingerings(symbol)
+            assert fingerings, symbol
+            for fingering in fingerings:
+                sounded = {note.pitch_class for note in fingering.get_notes()}
+                assert Note.from_name("D").pitch_class in sounded, str(fingering)
+                assert Note.from_name("Bb").pitch_class not in sounded, str(fingering)
+        
         # Test parenthetical notation
         cadd9_paren = self.parser.parse("C(add9)")
         assert 9 in cadd9_paren.added_tones
+        
+        # Every added tone is kept, not only the last
+        assert self.parser.parse("Cadd9add11").added_tones == [9, 11]
     
     def test_suspended_chords(self):
         """Test parsing suspended chords"""
