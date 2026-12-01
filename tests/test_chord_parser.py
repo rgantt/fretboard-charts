@@ -8,6 +8,7 @@ extensions, alterations, and edge cases.
 import pytest
 from src.chord_parser import ChordParser, ChordParseError, parse_chord, quick_parse
 from src.music_theory import Note, ChordQuality
+from src.fingering_generator import generate_chord_fingerings
 
 
 class TestChordParser:
@@ -108,6 +109,15 @@ class TestChordParser:
         cadd9 = self.parser.parse("Cadd9")
         assert 9 in cadd9.added_tones
         assert cadd9.quality == ChordQuality.MAJOR
+        
+        # Every fingering offered sounds the added D, and no b7
+        for symbol in ("Cadd9", "C(add9)", "Cadd9/E"):
+            fingerings = generate_chord_fingerings(symbol)
+            assert fingerings, symbol
+            for fingering in fingerings:
+                sounded = {note.pitch_class for note in fingering.get_notes()}
+                assert Note.from_name("D").pitch_class in sounded, str(fingering)
+                assert Note.from_name("Bb").pitch_class not in sounded, str(fingering)
         
         # Test parenthetical notation
         cadd9_paren = self.parser.parse("C(add9)")
